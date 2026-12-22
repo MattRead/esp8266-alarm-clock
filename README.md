@@ -1,12 +1,12 @@
 # ESP8266 Alarm Clock (ESPHome)
 
-A minimal bedside alarm clock powered by a Wemos D1 Mini and ESPHome. Alarm time and on/off state are controlled entirely in Home Assistant, with a single physical button to silence the alarm.
+A minimal bedside alarm clock powered by a Wemos D1 Mini and ESPHome. Alarm time and on/off state are controlled entirely in Home Assistant, with one physical button to silence the alarm and a second button to cycle display brightness.
 
 ## Hardware
 - **Board:** Wemos D1 Mini (ESP8266)
 - **Display:** TM1637 4-digit 7-segment display
 - **Buzzer:** 3.3V active piezo buzzer module (3-pin)
-- **Button:** Momentary normally-open (NO) push button
+- **Buttons:** 2× Momentary normally-open (NO) push buttons (Stop Alarm & Brightness)
 
 ## Wiring (D1 Mini)
 
@@ -19,8 +19,10 @@ A minimal bedside alarm clock powered by a Wemos D1 Mini and ESPHome. Alarm time
 | Buzzer `VCC` | `3V3` | |
 | Buzzer `GND` | `GND` | |
 | Buzzer `I/O` | `D5` | GPIO14 |
-| Button (leg 1) | `D6` | GPIO12 (internal pullup) |
-| Button (leg 2) | `GND` | |
+| Stop Button (leg 1) | `D6` | GPIO12 (internal pullup) |
+| Stop Button (leg 2) | `GND` | |
+| Brightness Button (leg 1) | `D7` | GPIO13 (internal pullup) |
+| Brightness Button (leg 2) | `GND` | |
 
 ## Setup
 1. Copy `secrets.yaml.example` to `secrets.yaml` and fill in your Wi-Fi credentials.

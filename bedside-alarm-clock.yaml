@@ -1,9 +1,16 @@
 esphome:
   name: bedside-alarm-clock
   friendly_name: Bedside Alarm Clock
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          const int levels[] = {0, 2, 5, 7};
+          id(tm1637_display).set_intensity(levels[id(brightness_level)]);
+          id(tm1637_display).update();
 
 esp8266:
-  board: nodemcuv2
+  board: d1_mini
 
 wifi:
   ssid: !secret wifi_ssid
@@ -12,6 +19,13 @@ wifi:
 api:
 ota:
   platform: esphome
+
+# Tracks the current brightness index (0-3) across reboots
+globals:
+  - id: brightness_level
+    type: int
+    restore_value: true
+    initial_value: '2' # Starts at index 2 (intensity 5)
 
 # Sync time from Home Assistant & check every minute
 time:
@@ -34,7 +48,7 @@ display:
     id: tm1637_display
     clk_pin: D1
     dio_pin: D2
-    intensity: 3 # 0 (dimmest) to 7 (brightest)
+    intensity: 5 # 0 (dimmest) to 7 (brightest); overridden by saved brightness_level on boot
     update_interval: 500ms
     lambda: |-
       static bool colon = false;
@@ -98,8 +112,9 @@ script:
             - output.turn_off: buzzer_output
             - delay: 600ms
 
-# Single Physical Stop Button (momentary NO)
+# Physical Buttons (momentary NO)
 binary_sensor:
+  # Stop Alarm Button
   - platform: gpio
     pin:
       number: D6
@@ -110,3 +125,20 @@ binary_sensor:
     name: "Stop Alarm Button"
     on_press:
       - switch.turn_off: alarm_ringing
+
+  # Brightness Cycle Button (0 -> 2 -> 5 -> 7)
+  - platform: gpio
+    pin:
+      number: D7
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    name: "Brightness Button"
+    on_press:
+      - lambda: |-
+          const int levels[] = {0, 2, 5, 7};
+          id(brightness_level) = (id(brightness_level) + 1) % 4;
+          int new_intensity = levels[id(brightness_level)];
+          id(tm1637_display).set_intensity(new_intensity);
+          id(tm1637_display).update();
