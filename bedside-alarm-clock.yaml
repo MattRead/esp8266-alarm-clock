@@ -1,0 +1,112 @@
+esphome:
+  name: bedside-alarm-clock
+  friendly_name: Bedside Alarm Clock
+
+esp8266:
+  board: d1_mini
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+ota:
+  platform: esphome
+
+# Sync time from Home Assistant & check every minute
+time:
+  - platform: homeassistant
+    id: ha_time
+    on_time:
+      - seconds: 0
+        then:
+          - lambda: |-
+              auto now = id(ha_time).now();
+              if (now.is_valid() && id(alarm_enabled).state) {
+                if (now.hour == id(alarm_time).hour && now.minute == id(alarm_time).minute) {
+                  id(alarm_ringing).turn_on();
+                }
+              }
+
+# 4-Digit 7-Segment Display (TM1637)
+display:
+  - platform: tm1637
+    id: tm1637_display
+    clk_pin: D1
+    dio_pin: D2
+    intensity: 3 # 0 (dimmest) to 7 (brightest)
+    update_interval: 500ms
+    lambda: |-
+      static bool colon = false;
+      colon = !colon;
+      if (colon) {
+        it.strftime(0, "%H:%M", id(ha_time).now());
+      } else {
+        it.strftime(0, "%H %M", id(ha_time).now());
+      }
+
+# Full Alarm Time Control in Home Assistant
+datetime:
+  - platform: template
+    id: alarm_time
+    name: "Alarm Time"
+    type: time
+    optimistic: true
+    initial_value: "07:00:00"
+    restore_value: true
+
+switch:
+  # Turn alarm schedule On/Off from Home Assistant
+  - platform: template
+    id: alarm_enabled
+    name: "Alarm Enabled"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+  # Active ringing state (stops when button is pressed)
+  - platform: template
+    id: alarm_ringing
+    name: "Alarm Ringing"
+    optimistic: true
+    on_turn_on:
+      - script.execute: beep_loop
+    on_turn_off:
+      - script.stop: beep_loop
+      - output.turn_off: buzzer_output
+
+output:
+  - platform: gpio
+    pin: D5
+    id: buzzer_output
+    # Uncomment the line below if your 3-pin buzzer module is low-level trigger
+    # inverted: true
+
+script:
+  - id: beep_loop
+    mode: restart
+    then:
+      - while:
+          condition:
+            switch.is_on: alarm_ringing
+          then:
+            - output.turn_on: buzzer_output
+            - delay: 200ms
+            - output.turn_off: buzzer_output
+            - delay: 200ms
+            - output.turn_on: buzzer_output
+            - delay: 200ms
+            - output.turn_off: buzzer_output
+            - delay: 600ms
+
+# Single Physical Stop Button (momentary NO)
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: D6
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    name: "Stop Alarm Button"
+    on_press:
+      - switch.turn_off: alarm_ringing
