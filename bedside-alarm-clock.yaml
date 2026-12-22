@@ -3,7 +3,7 @@ esphome:
   friendly_name: Bedside Alarm Clock
 
 esp8266:
-  board: d1_mini
+  board: nodemcuv2
 
 wifi:
   ssid: !secret wifi_ssid
