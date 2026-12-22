@@ -25,12 +25,13 @@ A minimal bedside alarm clock powered by a Wemos D1 Mini and ESPHome. Alarm time
 | Brightness Button (leg 2) | `GND` | |
 
 ## Setup
-1. Copy `secrets.yaml.example` to `secrets.yaml` and fill in your Wi-Fi credentials.
+1. Copy `secrets.yaml.example` to `secrets.yaml` and fill in your Wi-Fi credentials and Home Assistant API encryption key.
+   *(Generate a random 32-byte base64 key with: `openssl rand -base64 32`)*
 2. Flash `bedside-alarm-clock.yaml` using ESPHome.
    ```bash
    esphome run bedside-alarm-clock.yaml
    ```
-3. Add the discovered device in **Home Assistant** under **Settings > Devices & Services**.
+3. Add the discovered device in **Home Assistant** under **Settings > Devices & Services** and enter your `api_key` when prompted.
 
 *(Tip: If your 3-pin buzzer stays on continuously, uncomment `inverted: true` under `output:` in `bedside-alarm-clock.yaml`.)*
 
