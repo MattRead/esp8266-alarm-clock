@@ -95,8 +95,7 @@ output:
   - platform: gpio
     pin: D5
     id: buzzer_output
-    # Uncomment the line below if your 3-pin buzzer module is low-level trigger
-    # inverted: true
+    inverted: true
 
 script:
   - id: beep_loop
@@ -126,7 +125,7 @@ script:
 binary_sensor:
   # Stop / Snooze Button:
   # - Short press (< 1s): Snooze for 9 minutes (only when ringing)
-  # - Long press (1.5s+): Stop ringing and cancel any active snooze
+  # - Long press (1.5s+): Stop ringing, cancel any active snooze, and play confirmation chirp
   - platform: gpio
     pin:
       number: D6
@@ -147,12 +146,19 @@ binary_sensor:
               then:
                 - switch.turn_off: alarm_ringing
                 - script.execute: snooze_script
-      # Long press (hold for at least 1.5s) -> Full stop for today
+      # Long press (hold for at least 1.5s) -> Full stop for today + confirmation chirp
       - timing:
           - ON for at least 1.5s
         then:
           - script.stop: snooze_script
           - switch.turn_off: alarm_ringing
+          - output.turn_on: buzzer_output
+          - delay: 80ms
+          - output.turn_off: buzzer_output
+          - delay: 80ms
+          - output.turn_on: buzzer_output
+          - delay: 80ms
+          - output.turn_off: buzzer_output
 
   # Brightness Cycle Button (0 -> 2 -> 5 -> 7)
   - platform: gpio

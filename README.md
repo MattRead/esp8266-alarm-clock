@@ -5,7 +5,7 @@ A minimal bedside alarm clock powered by a NodeMCU v2 (ESP8266) and ESPHome. Ala
 ## Hardware
 - **Board:** NodeMCU v2 (ESP8266)
 - **Display:** TM1637 4-digit 7-segment display
-- **Buzzer:** 3.3V active piezo buzzer module (3-pin)
+- **Buzzer:** 3.3V active piezo buzzer module (3-pin, low-level trigger)
 - **Buttons:** 2× Momentary normally-open (NO) push buttons (Snooze/Stop & Brightness)
 
 ## Wiring (NodeMCU v2)
@@ -16,7 +16,7 @@ A minimal bedside alarm clock powered by a NodeMCU v2 (ESP8266) and ESPHome. Ala
 | TM1637 `GND` | `GND` | |
 | TM1637 `CLK` | `D1` | GPIO5 |
 | TM1637 `DIO` | `D2` | GPIO4 |
-| Buzzer `VCC` | `3V3` | Use `3V3` for low-level trigger modules |
+| Buzzer `VCC` | `3V3` | Keep on `3V3` when using `inverted: true` |
 | Buzzer `GND` | `GND` | |
 | Buzzer `I/O` | `D5` | GPIO14 |
 | Snooze/Stop Button (leg 1) | `D6` | GPIO12 (internal pullup) |
@@ -27,7 +27,7 @@ A minimal bedside alarm clock powered by a NodeMCU v2 (ESP8266) and ESPHome. Ala
 ## Button Controls
 - **Snooze/Stop Button (`D6`):**
   - **Short press (< 1s):** Snoozes the ringing alarm for 9 minutes.
-  - **Long press (1.5s+):** Stops the buzzer and cancels any active snooze (leaves the daily alarm schedule enabled).
+  - **Long press (1.5s+):** Stops the buzzer, cancels any active snooze, and plays a quick double-chirp confirmation (leaves the daily alarm schedule enabled).
 - **Brightness Button (`D7`):** Cycles display intensity (`0` → `2` → `5` → `7`).
 
 ## Setup
@@ -39,7 +39,7 @@ A minimal bedside alarm clock powered by a NodeMCU v2 (ESP8266) and ESPHome. Ala
    ```
 3. Add the discovered device in **Home Assistant** under **Settings > Devices & Services** and enter your `api_key` when prompted.
 
-*(Tip: If your 3-pin buzzer stays on continuously, uncomment `inverted: true` under `output:` in `bedside-alarm-clock.yaml`.)*
+*(Note: `inverted: true` is enabled under `output:` for low-level trigger 3-pin buzzer modules. If you use a high-level trigger module, set it to `false` or remove it.)*
 
 ## Home Assistant Dashboard Card
 
