@@ -4,7 +4,7 @@ A minimal bedside alarm clock powered by a NodeMCU v2 (ESP8266) and ESPHome. Ala
 
 ## Hardware
 - **Board:** NodeMCU v2 (ESP8266)
-- **Display:** TM1637 4-digit 7-segment display
+- **Display:** TM1637 4-digit 7-segment display (12-hour format, no leading zero)
 - **Buzzer:** 3.3V active piezo buzzer module (3-pin, low-level trigger)
 - **Buttons:** 2× Momentary normally-open (NO) push buttons (Snooze/Stop & Brightness)
 
@@ -39,7 +39,7 @@ A minimal bedside alarm clock powered by a NodeMCU v2 (ESP8266) and ESPHome. Ala
    ```
 3. Add the discovered device in **Home Assistant** under **Settings > Devices & Services** and enter your `api_key` when prompted.
 
-*(Note: `inverted: true` is enabled under `output:` for low-level trigger 3-pin buzzer modules. If you use a high-level trigger module, set it to `false` or remove it.)*
+*(Note: Default alarm time is `07:30:00` and is remembered across reboots via `restore_value: true`. Time zone automatically syncs from Home Assistant. `inverted: true` is enabled under `output:` for low-level trigger 3-pin buzzer modules.)*
 
 ## Home Assistant Dashboard Card
 

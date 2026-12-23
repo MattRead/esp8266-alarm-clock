@@ -45,7 +45,7 @@ time:
                 }
               }
 
-# 4-Digit 7-Segment Display (TM1637)
+# 4-Digit 7-Segment Display (TM1637) - 12-hour format without leading zero
 display:
   - platform: tm1637
     id: tm1637_display
@@ -54,12 +54,18 @@ display:
     intensity: 5 # 0 (dimmest) to 7 (brightest); overridden by saved brightness_level on boot
     update_interval: 500ms
     lambda: |-
+      auto now = id(ha_time).now();
+      if (!now.is_valid()) return;
+
+      int hour = now.hour % 12;
+      if (hour == 0) hour = 12; // Show 12 for midnight and noon
+
       static bool colon = false;
       colon = !colon;
       if (colon) {
-        it.strftime(0, "%H:%M", id(ha_time).now());
+        it.printf(0, "%2d:%02d", hour, now.minute);
       } else {
-        it.strftime(0, "%H %M", id(ha_time).now());
+        it.printf(0, "%2d %02d", hour, now.minute);
       }
 
 # Full Alarm Time Control in Home Assistant
@@ -69,7 +75,7 @@ datetime:
     name: "Alarm Time"
     type: time
     optimistic: true
-    initial_value: "07:00:00"
+    initial_value: "07:30:00"
     restore_value: true
 
 switch:
