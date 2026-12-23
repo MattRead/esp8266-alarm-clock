@@ -10,7 +10,7 @@ esphome:
           id(tm1637_display).update();
 
 esp8266:
-  board: d1_mini
+  board: nodemcuv2
 
 wifi:
   ssid: !secret wifi_ssid
@@ -80,7 +80,7 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
 
-  # Active ringing state (stops when button is pressed)
+  # Active ringing state (stops when button is held or toggled off in HA)
   - platform: template
     id: alarm_ringing
     name: "Alarm Ringing"
@@ -115,9 +115,18 @@ script:
             - output.turn_off: buzzer_output
             - delay: 600ms
 
+  # Snooze timer (waits 9 minutes, then turns the alarm back on)
+  - id: snooze_script
+    mode: restart
+    then:
+      - delay: 9min
+      - switch.turn_on: alarm_ringing
+
 # Physical Buttons (momentary NO)
 binary_sensor:
-  # Stop Alarm Button
+  # Stop / Snooze Button:
+  # - Short press (< 1s): Snooze for 9 minutes (only when ringing)
+  # - Long press (1.5s+): Stop ringing and cancel any active snooze
   - platform: gpio
     pin:
       number: D6
@@ -126,8 +135,24 @@ binary_sensor:
         pullup: true
       inverted: true
     name: "Stop Alarm Button"
-    on_press:
-      - switch.turn_off: alarm_ringing
+    on_multi_click:
+      # Short press (50ms to 1s) -> Snooze
+      - timing:
+          - ON for at most 1s
+          - OFF for at least 50ms
+        then:
+          - if:
+              condition:
+                switch.is_on: alarm_ringing
+              then:
+                - switch.turn_off: alarm_ringing
+                - script.execute: snooze_script
+      # Long press (hold for at least 1.5s) -> Full stop for today
+      - timing:
+          - ON for at least 1.5s
+        then:
+          - script.stop: snooze_script
+          - switch.turn_off: alarm_ringing
 
   # Brightness Cycle Button (0 -> 2 -> 5 -> 7)
   - platform: gpio
