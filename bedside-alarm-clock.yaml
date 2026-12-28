@@ -23,12 +23,17 @@ api:
 ota:
   platform: esphome
 
-# Tracks the current brightness index (0-3) across reboots
+# Tracks the current brightness index (0-3) across reboots and snooze expiry timestamp
 globals:
   - id: brightness_level
     type: int
     restore_value: true
     initial_value: '2' # Starts at index 2 (intensity 5)
+  # Epoch seconds when the current snooze expires (0 = not snoozing)
+  - id: snooze_until
+    type: int
+    restore_value: false
+    initial_value: '0'
 
 # Sync time from Home Assistant & check every minute
 time:
@@ -45,7 +50,7 @@ time:
                 }
               }
 
-# 4-Digit 7-Segment Display (TM1637) - 12-hour format without leading zero
+# 4-Digit 7-Segment Display (TM1637) - 12-hour format without leading zero + blinking dot
 display:
   - platform: tm1637
     id: tm1637_display
@@ -54,18 +59,22 @@ display:
     intensity: 5 # 0 (dimmest) to 7 (brightest); overridden by saved brightness_level on boot
     update_interval: 500ms
     lambda: |-
-      auto now = id(ha_time).now();
-      if (!now.is_valid()) return;
-
-      int hour = now.hour % 12;
-      if (hour == 0) hour = 12; // Show 12 for midnight and noon
-
       static bool colon = false;
       colon = !colon;
+
+      auto now = id(ha_time).now();
+      if (!now.is_valid()) {
+        it.print(0, "----");
+        return;
+      }
+
+      int hour = now.hour % 12;
+      if (hour == 0) hour = 12;
+
       if (colon) {
-        it.printf(0, "%2d:%02d", hour, now.minute);
+        it.printf(0, "%2d.%02d", hour, now.minute);
       } else {
-        it.printf(0, "%2d %02d", hour, now.minute);
+        it.printf(0, "%2d%02d", hour, now.minute);
       }
 
 # Full Alarm Time Control in Home Assistant
@@ -124,11 +133,41 @@ script:
   - id: snooze_script
     mode: restart
     then:
+      - lambda: |-
+          auto now = id(ha_time).now();
+          id(snooze_until) = now.is_valid() ? ((int)now.timestamp + 540) : 0;
       - delay: 9min
+      - lambda: |-
+          id(snooze_until) = 0;
       - switch.turn_on: alarm_ringing
 
-# Physical Buttons (momentary NO)
+sensor:
+  - platform: template
+    id: snooze_remaining
+    name: "Snooze Remaining"
+    icon: mdi:timer-sand
+    unit_of_measurement: "s"
+    update_interval: 1s
+    lambda: |-
+      auto now = id(ha_time).now();
+      if (!now.is_valid()) return 0;
+      int remaining = id(snooze_until) - (int)now.timestamp;
+      if (remaining <= 0) {
+        id(snooze_until) = 0;
+        return 0;
+      }
+      return remaining;
+
+# Physical Buttons (momentary NO) & Snooze Active Sensor
 binary_sensor:
+  - platform: template
+    id: snooze_active
+    name: "Snooze Active"
+    lambda: |-
+      auto now = id(ha_time).now();
+      if (!now.is_valid()) return false;
+      return id(snooze_until) > (int)now.timestamp;
+
   # Stop / Snooze Button:
   # - Short press (< 1s): Snooze for 9 minutes (only when ringing)
   # - Long press (1.5s+): Stop ringing, cancel any active snooze, and play confirmation chirp
@@ -157,6 +196,7 @@ binary_sensor:
           - ON for at least 1.5s
         then:
           - script.stop: snooze_script
+          - lambda: 'id(snooze_until) = 0;'
           - switch.turn_off: alarm_ringing
           - output.turn_on: buzzer_output
           - delay: 80ms
