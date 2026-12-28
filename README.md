@@ -1,6 +1,6 @@
 # ESP8266 Alarm Clock (ESPHome)
 
-A minimal bedside alarm clock powered by a NodeMCU v2 (ESP8266) and ESPHome. Alarm time and on/off state are controlled in Home Assistant, with one physical button to snooze/stop the alarm and a second button to cycle display brightness.
+A minimal bedside alarm clock powered by a NodeMCU v2 (ESP8266) and ESPHome. Alarm time, snooze duration, and on/off state are controlled in Home Assistant, with one physical button to snooze/stop the alarm and a second button to cycle display brightness.
 
 ## Hardware
 - **Board:** NodeMCU v2 (ESP8266)
@@ -26,12 +26,13 @@ A minimal bedside alarm clock powered by a NodeMCU v2 (ESP8266) and ESPHome. Ala
 
 ## Button Controls
 - **Snooze/Stop Button (`D6`):**
-  - **Short press (< 1s):** Snoozes the ringing alarm for 9 minutes and starts the snooze countdown sensors.
+  - **Short press (< 1s):** Snoozes the ringing alarm for the configured `Snooze Duration` (default 9 minutes) and starts the snooze countdown sensors.
   - **Long press (1.5s+):** Stops the buzzer, cancels any active snooze (clearing the snooze sensors), and plays a quick double-chirp confirmation.
 - **Brightness Button (`D7`):** Cycles display intensity (`0` → `2` → `5` → `7`).
 
 ## Home Assistant Entities
 - `time.bedside_alarm_clock_alarm_time` — Default `07:30:00`, persisted across reboots
+- `number.bedside_alarm_clock_snooze_duration` — Configurable snooze length (1–30 min, default 9 min, persisted across reboots)
 - `switch.bedside_alarm_clock_alarm_enabled` — Enable/disable the alarm schedule
 - `switch.bedside_alarm_clock_alarm_ringing` — Active ringing state
 - `binary_sensor.bedside_alarm_clock_snooze_active` — `on` while snoozing
@@ -59,6 +60,8 @@ title: Bedside Alarm Clock
 entities:
   - entity: time.bedside_alarm_clock_alarm_time
     name: Alarm Time
+  - entity: number.bedside_alarm_clock_snooze_duration
+    name: Snooze Duration (min)
   - entity: switch.bedside_alarm_clock_alarm_enabled
     name: Alarm Enabled
   - entity: switch.bedside_alarm_clock_alarm_ringing

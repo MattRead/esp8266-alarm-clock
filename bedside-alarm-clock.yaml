@@ -87,6 +87,20 @@ datetime:
     initial_value: "07:30:00"
     restore_value: true
 
+# Configurable Snooze Duration in Home Assistant (1-30 min, persisted across reboots)
+number:
+  - platform: template
+    id: snooze_duration
+    name: "Snooze Duration"
+    icon: mdi:snooze
+    unit_of_measurement: "min"
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 9
+    optimistic: true
+    restore_value: true
+
 switch:
   # Turn alarm schedule On/Off from Home Assistant
   - platform: template
@@ -129,14 +143,16 @@ script:
             - output.turn_off: buzzer_output
             - delay: 600ms
 
-  # Snooze timer (waits 9 minutes, then turns the alarm back on)
+  # Snooze timer (uses configurable snooze_duration in minutes, then turns alarm back on)
   - id: snooze_script
     mode: restart
     then:
       - lambda: |-
           auto now = id(ha_time).now();
-          id(snooze_until) = now.is_valid() ? ((int)now.timestamp + 540) : 0;
-      - delay: 9min
+          int minutes = (int)id(snooze_duration).state;
+          id(snooze_until) = now.is_valid() ? ((int)now.timestamp + minutes * 60) : 0;
+      - delay: !lambda |-
+          return (uint32_t)(id(snooze_duration).state * 60.0f * 1000.0f);
       - lambda: |-
           id(snooze_until) = 0;
       - switch.turn_on: alarm_ringing
@@ -169,7 +185,7 @@ binary_sensor:
       return id(snooze_until) > (int)now.timestamp;
 
   # Stop / Snooze Button:
-  # - Short press (< 1s): Snooze for 9 minutes (only when ringing)
+  # - Short press (< 1s): Snooze for snooze_duration minutes (only when ringing)
   # - Long press (1.5s+): Stop ringing, cancel any active snooze, and play confirmation chirp
   - platform: gpio
     pin:
